@@ -1,0 +1,238 @@
+{
+  "cohort_name": "wisconsin_diagnostic_breast_cancer",
+  "n_samples": 569,
+  "positive_rate": 0.3726,
+  "cv_folds": 5,
+  "seed": 42,
+  "candidates": [
+    {
+      "model_name": "LogisticRegression",
+      "calibration": "none",
+      "metrics": {
+        "auroc": 0.9947,
+        "auroc_95ci": [
+          0.9895,
+          0.9988
+        ],
+        "auprc": 0.9934,
+        "auprc_95ci": [
+          0.9882,
+          0.9982
+        ],
+        "brier_score": 0.02,
+        "brier_95ci": [
+          0.0125,
+          0.0286
+        ],
+        "ece_10bins": 0.0151,
+        "log_loss": 0.0764,
+        "operating_point_95sens": {
+          "threshold": 0.461,
+          "sensitivity": 0.9575,
+          "specificity": 0.986,
+          "ppv": 0.976,
+          "npv": 0.9751
+        }
+      }
+    },
+    {
+      "model_name": "LogisticRegression+Platt",
+      "calibration": "sigmoid",
+      "metrics": {
+        "auroc": 0.995,
+        "auroc_95ci": [
+          0.9901,
+          0.9991
+        ],
+        "auprc": 0.994,
+        "auprc_95ci": [
+          0.9887,
+          0.9986
+        ],
+        "brier_score": 0.0241,
+        "brier_95ci": [
+          0.0174,
+          0.0309
+        ],
+        "ece_10bins": 0.045,
+        "log_loss": 0.0979,
+        "operating_point_95sens": {
+          "threshold": 0.4477,
+          "sensitivity": 0.9528,
+          "specificity": 0.9916,
+          "ppv": 0.9854,
+          "npv": 0.9725
+        }
+      }
+    },
+    {
+      "model_name": "RandomForest+Isotonic",
+      "calibration": "isotonic",
+      "metrics": {
+        "auroc": 0.9876,
+        "auroc_95ci": [
+          0.9786,
+          0.9954
+        ],
+        "auprc": 0.9812,
+        "auprc_95ci": [
+          0.9673,
+          0.9927
+        ],
+        "brier_score": 0.0332,
+        "brier_95ci": [
+          0.0222,
+          0.0434
+        ],
+        "ece_10bins": 0.0146,
+        "log_loss": 0.1452,
+        "operating_point_95sens": {
+          "threshold": 0.3467,
+          "sensitivity": 0.9528,
+          "specificity": 0.9636,
+          "ppv": 0.9395,
+          "npv": 0.9718
+        }
+      }
+    },
+    {
+      "model_name": "HistGradientBoosting+Platt",
+      "calibration": "sigmoid",
+      "metrics": {
+        "auroc": 0.9908,
+        "auroc_95ci": [
+          0.9832,
+          0.9969
+        ],
+        "auprc": 0.9889,
+        "auprc_95ci": [
+          0.9806,
+          0.9948
+        ],
+        "brier_score": 0.0288,
+        "brier_95ci": [
+          0.0214,
+          0.0374
+        ],
+        "ece_10bins": 0.0266,
+        "log_loss": 0.1102,
+        "operating_point_95sens": {
+          "threshold": 0.4116,
+          "sensitivity": 0.9575,
+          "specificity": 0.9636,
+          "ppv": 0.9398,
+          "npv": 0.9745
+        }
+      }
+    },
+    {
+      "model_name": "PyTorch_MCDropout_ResMLP",
+      "calibration": "mc_dropout",
+      "metrics": {
+        "auroc": 0.9883,
+        "auroc_95ci": [
+          0.9758,
+          0.9984
+        ],
+        "auprc": 0.9896,
+        "auprc_95ci": [
+          0.9806,
+          0.9976
+        ],
+        "brier_score": 0.0286,
+        "brier_95ci": [
+          0.0166,
+          0.0419
+        ],
+        "ece_10bins": 0.0282,
+        "log_loss": 0.1166,
+        "operating_point_95sens": {
+          "threshold": 0.8717,
+          "sensitivity": 0.9528,
+          "specificity": 0.986,
+          "ppv": 0.9758,
+          "npv": 0.9724
+        }
+      }
+    }
+  ],
+  "best_model_name": "LogisticRegression",
+  "best_model_decision_curve": [
+    {
+      "threshold": 0.05,
+      "model_net_benefit": 0.3644,
+      "treat_all_net_benefit": 0.3396,
+      "treat_none_net_benefit": 0.0
+    },
+    {
+      "threshold": 0.1,
+      "model_net_benefit": 0.3587,
+      "treat_all_net_benefit": 0.3029,
+      "treat_none_net_benefit": 0.0
+    },
+    {
+      "threshold": 0.2,
+      "model_net_benefit": 0.3554,
+      "treat_all_net_benefit": 0.2157,
+      "treat_none_net_benefit": 0.0
+    },
+    {
+      "threshold": 0.3,
+      "model_net_benefit": 0.3555,
+      "treat_all_net_benefit": 0.1037,
+      "treat_none_net_benefit": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "model_net_benefit": 0.3486,
+      "treat_all_net_benefit": -0.0457,
+      "treat_none_net_benefit": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "model_net_benefit": 0.3462,
+      "treat_all_net_benefit": -0.2548,
+      "treat_none_net_benefit": 0.0
+    }
+  ],
+  "best_model_subgroup_audit": [
+    {
+      "stratum": "mean radius:low",
+      "n_samples": 191,
+      "positive_rate": 0.0314,
+      "auroc": 0.9541,
+      "brier": 0.0085,
+      "ece": 0.0048,
+      "sensitivity_at_05": 0.6667
+    },
+    {
+      "stratum": "mean radius:mid",
+      "n_samples": 188,
+      "positive_rate": 0.2074,
+      "auroc": 0.985,
+      "brier": 0.0309,
+      "ece": 0.0174,
+      "sensitivity_at_05": 0.8462
+    },
+    {
+      "stratum": "mean radius:high",
+      "n_samples": 190,
+      "positive_rate": 0.8789,
+      "auroc": 0.9935,
+      "brier": 0.0209,
+      "ece": 0.0124,
+      "sensitivity_at_05": 0.976
+    }
+  ],
+  "conformal_triage": {
+    "alpha": 0.08,
+    "target_coverage": 0.92,
+    "quantile_threshold": 0.1802,
+    "empirical_coverage": 0.9211,
+    "abstention_rate": 0.0702,
+    "confident_accuracy": 0.9906,
+    "n_test": 114,
+    "n_abstained": 8
+  },
+  "created_at_utc": "2026-12-15T14:04:08.442424+00:00"
+}
