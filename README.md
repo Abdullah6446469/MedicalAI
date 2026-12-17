@@ -1,5 +1,7 @@
 # MedicalAI — Calibrated Clinical Risk Modeling & Conformal Triage
 
+[![ClinicalAI CI](https://github.com/Abdullah6446469/MedicalAI/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdullah6446469/MedicalAI/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 A leakage-free clinical machine learning framework comparing linear, tree-based, and deep uncertainty models with post-hoc probability calibration, decision-curve clinical utility analysis, covariate subgroup auditing, and split-conformal clinician referral (`refer_clinician`).
 
 > **Disclaimer:** Research and engineering demonstration on public benchmark data (`sklearn.datasets.load_breast_cancer`). Not a cleared medical device and not intended for clinical decision-making without prospective validation.
@@ -29,6 +31,14 @@ High aggregate AUROC can mask severe calibration drift or poor sensitivity insid
 - **Subgroup Sensitivity Gap (`mean radius` tertiles):** Even with overall `0.9947` AUROC, sensitivity at `p >= 0.5` drops from `0.9760` (`mean radius:high`, `n=190`) to `0.8462` (`mid`, `n=188`) and `0.6667` (`low`, `n=191`, positive rate `3.14%`), underscoring why operating thresholds and subgroup audits are essential.
 - **Clinical Net Benefit (`p_t = 0.30`):** Model Net Benefit is `0.3555` vs. `0.1037` for Treat-All and `0.0000` for Treat-None.
 - **Split-Conformal Triage (`alpha=0.08`, target `92.0%`, held-out `n=114`):** Achieved **`92.11%` empirical coverage** (`q_hat=0.1802`), **`7.02%` abstention rate** (`8/114` referred), and **`99.06%` accuracy** on confident non-abstained predictions.
+
+## Limitations & Caveats
+
+- **Single small public cohort** (`n=569`): metrics are in-distribution and near ceiling; they say little about external or prospective performance.
+- **Subgroup estimates are noisy.** The `mean radius:low` stratum contains only ~6 positives (`191 × 3.14%`), so its `0.6667` sensitivity (4/6) carries a very wide uncertainty interval. It illustrates *why* subgroup audits matter, not a stable effect size.
+- **Conformal coverage is from one held-out split** (`n=114`): the observed `92.11%` is consistent with the `92%` target but is a single draw, not an average over repeated splits.
+- **Bootstrap CIs** quantify resampling variability of out-of-fold predictions only; they do not capture dataset shift.
+- **Model bundles are Python pickles.** Only load bundles you created yourself; never deserialize untrusted files.
 
 ## Quickstart
 
