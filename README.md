@@ -1,64 +1,65 @@
-# MedicalAI — Calibrated Clinical Risk Modeling & Conformal Triage
+# MedicalAI: Calibrated Risk Modeling and Conformal Triage
 
-[![ClinicalAI CI](https://github.com/Abdullah6446469/MedicalAI/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdullah6446469/MedicalAI/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+[![CI](https://github.com/Abdullah6446469/MedicalAI/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdullah6446469/MedicalAI/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-A leakage-free clinical machine learning framework comparing linear, tree-based, and deep uncertainty models with post-hoc probability calibration, decision-curve clinical utility analysis, covariate subgroup auditing, and split-conformal clinician referral (`refer_clinician`).
+A reproducible research-engineering demonstration of clinical risk modeling with probability calibration, decision-curve analysis, subgroup auditing, Monte Carlo dropout, and split-conformal referral. The example uses the public Wisconsin Diagnostic Breast Cancer dataset bundled with scikit-learn.
 
-> **Disclaimer:** Research and engineering demonstration on public benchmark data (`sklearn.datasets.load_breast_cancer`). Not a cleared medical device and not intended for clinical decision-making without prospective validation.
+> **Scope:** This project is for research and engineering demonstration. It is not a medical device and must not be used to make clinical decisions. The benchmark is small, retrospective, and has no external validation.
 
-## Why Calibration & Abstention Matter in Clinical AI
+## Experimental design
 
-High aggregate AUROC can mask severe calibration drift or poor sensitivity inside low-prevalence clinical subgroups. This repository enforces:
+The default benchmark makes one stratified split with a fixed seed:
 
-1. **Zero Data Leakage (`src/clinical_ai/experiment.py`)**: Imputation (`SimpleImputer`), feature standardization (`StandardScaler`), and post-hoc calibration (`CalibratedClassifierCV` Platt/Isotonic) fit strictly inside each cross-validation fold.
-2. **Uncertainty-Aware Deep Baseline (`src/clinical_ai/torch_model.py`)**: `TabularResidualMLP` wrapped as a scikit-learn estimator with class-weighted `BCEWithLogitsLoss` and MC Dropout (`mc_samples=20`) epistemic averaging.
-3. **Clinical Utility & Subgroup Audits (`src/clinical_ai/metrics.py`)**: Stratified bootstrap 95% CIs (`AUROC`, `AUPRC`, `Brier`), Expected Calibration Error (`ECE`), specificity at $\ge 95\%$ sensitivity, Vickers & Elkin Net Benefit decision curves, and tertile subgroup audits across tumor `mean radius`.
-4. **Distribution-Free Split-Conformal Triage (`src/clinical_ai/conformal.py`)**: Guarantees $\ge 1 - \alpha$ marginal coverage by mapping ambiguous predictions to `refer_clinician`.
-5. **FastAPI Inference Server (`src/clinical_ai/serve.py`)**: Validates 30-feature payloads via Pydantic v2, returns calibrated probabilities + conformal triage sets + top standardized feature deviations (`z`-scores).
+1. **60% model selection:** Candidate pipelines are ranked by out-of-fold Brier score from stratified cross-validation. Imputation, scaling, and any probability calibration are fitted within each fold.
+2. **20% conformal calibration:** The selected pipeline predicts this reserved split; its labels are used only to set the split-conformal score threshold.
+3. **20% final test:** This split is kept out of model selection and conformal calibration. The selected model's test metrics, decision curve, subgroup audit, coverage, and referral rate are reported here.
 
-## Observed 5-Fold Stratified CV Results (`seed=42`, `n=569`, 37.26% positive)
+The candidate test metrics are included as descriptive comparisons. Treat the selected model's held-out estimates as the primary result; the test set is small, and its bootstrap intervals do not account for model-fitting, model-selection, or dataset-shift uncertainty. This is a single-split evaluation, not nested cross-validation or external validation.
 
-| Model | Calibration | AUROC (95% CI) | Brier Score (95% CI) | ECE (10 bins) | Spec @ ≥95% Sens |
-|---|---|---|---|---|---|
-| `LogisticRegression` | None | `0.9947` (`[0.9895, 0.9988]`) | **`0.0200`** (`[0.0125, 0.0286]`) | `0.0151` | `0.9860` |
-| `LogisticRegression+Platt` | Sigmoid | **`0.9950`** (`[0.9901, 0.9991]`) | `0.0241` (`[0.0174, 0.0309]`) | `0.0450` | **`0.9916`** |
-| `PyTorch_MCDropout_ResMLP` | MC Dropout | `0.9883` (`[0.9758, 0.9984]`) | `0.0286` (`[0.0166, 0.0419]`) | `0.0282` | `0.9860` |
-| `HistGradientBoosting+Platt` | Sigmoid | `0.9908` (`[0.9832, 0.9969]`) | `0.0288` (`[0.0214, 0.0374]`) | `0.0266` | `0.9636` |
-| `RandomForest+Isotonic` | Isotonic | `0.9876` (`[0.9786, 0.9954]`) | `0.0332` (`[0.0222, 0.0434]`) | **`0.0146`** | `0.9636` |
+## Methods
 
-### Key Experimental Findings (`LogisticRegression`, lowest OOF Brier)
+- **Leakage-aware pipelines:** Median imputation and standardization are inside scikit-learn pipelines. Sigmoid and isotonic calibration use cross-validation inside the corresponding candidate pipeline.
+- **Candidate models:** Logistic regression, calibrated logistic regression, random forest with isotonic calibration, histogram gradient boosting with sigmoid calibration, and a PyTorch residual MLP with Monte Carlo dropout.
+- **Evaluation:** AUROC, AUPRC, Brier score, log loss, expected calibration error, specificity at a target sensitivity, stratified bootstrap intervals, and decision-curve net benefit.
+- **Subgroup audit:** Metrics are reported across tertiles of the first feature (`mean radius` in this dataset). Small subgroup counts are shown in the JSON report and should guide caution, not claims of stable subgroup effects.
+- **Selective prediction:** Split conformal prediction returns a singleton label or `refer_clinician`. The finite-sample quantile uses the prescribed order statistic; the held-out coverage is empirical for this one split.
+- **Inference service:** FastAPI validates 30 finite feature values and returns the positive-class probability, conformal set, triage label, and largest standardized feature deviations.
 
-- **Subgroup Sensitivity Gap (`mean radius` tertiles):** Even with overall `0.9947` AUROC, sensitivity at `p >= 0.5` drops from `0.9760` (`mean radius:high`, `n=190`) to `0.8462` (`mid`, `n=188`) and `0.6667` (`low`, `n=191`, positive rate `3.14%`), underscoring why operating thresholds and subgroup audits are essential.
-- **Clinical Net Benefit (`p_t = 0.30`):** Model Net Benefit is `0.3555` vs. `0.1037` for Treat-All and `0.0000` for Treat-None.
-- **Split-Conformal Triage (`alpha=0.08`, target `92.0%`, held-out `n=114`):** Achieved **`92.11%` empirical coverage** (`q_hat=0.1802`), **`7.02%` abstention rate** (`8/114` referred), and **`99.06%` accuracy** on confident non-abstained predictions.
+## Example run
 
-## Limitations & Caveats
+With `seed=42`, the split contains 341 selection, 114 calibration, and 114 test samples. The selected candidate is the MC-dropout residual MLP (lowest selection-split out-of-fold Brier score). On the untouched test split it has AUROC `0.9778` (bootstrap 95% interval `0.9305–1.0000`), AUPRC `0.9844`, Brier score `0.0197`, and ECE `0.0228`. Conformal triage has empirical coverage `0.9211` and refers `8/114` cases (`7.02%`). These are one small benchmark split, not evidence of clinical performance.
 
-- **Single small public cohort** (`n=569`): metrics are in-distribution and near ceiling; they say little about external or prospective performance.
-- **Subgroup estimates are noisy.** The `mean radius:low` stratum contains only ~6 positives (`191 × 3.14%`), so its `0.6667` sensitivity (4/6) carries a very wide uncertainty interval. It illustrates *why* subgroup audits matter, not a stable effect size.
-- **Conformal coverage is from one held-out split** (`n=114`): the observed `92.11%` is consistent with the `92%` target but is a single draw, not an average over repeated splits.
-- **Bootstrap CIs** quantify resampling variability of out-of-fold predictions only; they do not capture dataset shift.
-- **Model bundles are Python pickles.** Only load bundles you created yourself; never deserialize untrusted files.
-
-## Quickstart
+## Reproduce the benchmark
 
 ```bash
-pip install -e ".[dev]"
-
-# Run 5-fold leakage-free benchmark & save JSON report
+python -m pip install -e ".[dev]"
 python -m clinical_ai.cli benchmark --folds 5 --seed 42 --out artifacts/benchmark_report.json
+```
 
-# Train deployment bundle with split-conformal calibration
+The report records split sizes, selection metrics, held-out test metrics, subgroup results, decision-curve values, and conformal evaluation. The checked-in `artifacts/benchmark_report.json` is an example run; rerun the command to regenerate it.
+
+## Train and serve
+
+```bash
 python -m clinical_ai.cli train --artifact-dir artifacts
-
-# Launch FastAPI triage service
 python -m clinical_ai.cli serve --bundle artifacts/clinical_bundle.pkl --port 8000
 ```
 
-## Testing & Docker
+`train` reselects a model and writes a local model bundle plus a benchmark report. It reuses the benchmark's selection and calibration splits; the held-out test rows remain excluded from fitting and conformal calibration. The bundle is a Python pickle: load only artifacts you created and trust. The generated bundle is ignored by Git.
+
+The API exposes `GET /healthz` and `POST /v1/predict`. Send the 30 values in the same order as `load_breast_cancer(as_frame=True).data.columns`; the generated OpenAPI schema is available at `/docs` while the server is running.
+
+## Development checks
 
 ```bash
 ruff check src tests
 pytest -v
 docker build -t medical-ai-triage .
 ```
+
+## Limitations
+
+- The demonstration uses one small public cohort (`n=569`) and one fixed split. High in-distribution scores do not establish transportability or prospective performance.
+- The held-out test set has 114 samples; subgroup estimates and bootstrap intervals are correspondingly uncertain.
+- Conformal coverage is a marginal guarantee under exchangeability, not a guarantee for each subgroup or future deployment population.
+- The API returns model outputs for engineering demonstration only. It does not provide clinical interpretation, validated decision thresholds, monitoring, authentication, or a production deployment policy.

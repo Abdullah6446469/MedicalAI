@@ -56,12 +56,21 @@ def create_app(bundle_path: str | Path = "artifacts/clinical_bundle.pkl") -> Fas
 
     app = FastAPI(
         title="ClinicalAI Calibrated Risk & Triage API",
+        description=(
+            "Research-engineering demonstration on a public benchmark dataset; "
+            "not for clinical decision-making."
+        ),
         version="0.1.0",
         lifespan=lifespan,
     )
 
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
+        if state["bundle"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Clinical model bundle not loaded",
+            )
         return {"status": "ok", "model_loaded": state["bundle"] is not None}
 
     @app.post("/v1/predict", response_model=ClinicalPredictionResponse)

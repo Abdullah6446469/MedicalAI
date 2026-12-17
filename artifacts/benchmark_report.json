@@ -4,235 +4,368 @@
   "positive_rate": 0.3726,
   "cv_folds": 5,
   "seed": 42,
+  "n_selection_samples": 341,
+  "n_calibration_samples": 114,
+  "n_test_samples": 114,
   "candidates": [
     {
       "model_name": "LogisticRegression",
       "calibration": "none",
-      "metrics": {
-        "auroc": 0.9947,
+      "selection_metrics": {
+        "auroc": 0.994,
         "auroc_95ci": [
-          0.9895,
-          0.9988
+          0.9869,
+          0.9993
         ],
-        "auprc": 0.9934,
+        "auprc": 0.9931,
         "auprc_95ci": [
-          0.9882,
-          0.9982
+          0.9865,
+          0.9989
         ],
-        "brier_score": 0.02,
+        "brier_score": 0.0199,
         "brier_95ci": [
-          0.0125,
-          0.0286
+          0.0118,
+          0.0294
         ],
-        "ece_10bins": 0.0151,
-        "log_loss": 0.0764,
+        "ece_10bins": 0.0224,
+        "log_loss": 0.0804,
         "operating_point_95sens": {
-          "threshold": 0.461,
-          "sensitivity": 0.9575,
-          "specificity": 0.986,
-          "ppv": 0.976,
-          "npv": 0.9751
+          "threshold": 0.5792,
+          "sensitivity": 0.9606,
+          "specificity": 0.9907,
+          "ppv": 0.9839,
+          "npv": 0.977
+        }
+      },
+      "test_metrics": {
+        "auroc": 0.994,
+        "auroc_95ci": [
+          0.9798,
+          1.0
+        ],
+        "auprc": 0.992,
+        "auprc_95ci": [
+          0.9756,
+          1.0
+        ],
+        "brier_score": 0.0239,
+        "brier_95ci": [
+          0.0067,
+          0.0441
+        ],
+        "ece_10bins": 0.022,
+        "log_loss": 0.0861,
+        "operating_point_95sens": {
+          "threshold": 0.2544,
+          "sensitivity": 0.9762,
+          "specificity": 0.9861,
+          "ppv": 0.9762,
+          "npv": 0.9861
         }
       }
     },
     {
       "model_name": "LogisticRegression+Platt",
       "calibration": "sigmoid",
-      "metrics": {
-        "auroc": 0.995,
+      "selection_metrics": {
+        "auroc": 0.9935,
         "auroc_95ci": [
-          0.9901,
-          0.9991
+          0.9856,
+          0.9996
         ],
-        "auprc": 0.994,
+        "auprc": 0.9927,
         "auprc_95ci": [
-          0.9887,
-          0.9986
+          0.9854,
+          0.9993
         ],
-        "brier_score": 0.0241,
+        "brier_score": 0.0273,
         "brier_95ci": [
-          0.0174,
-          0.0309
+          0.0199,
+          0.0357
         ],
-        "ece_10bins": 0.045,
-        "log_loss": 0.0979,
+        "ece_10bins": 0.0596,
+        "log_loss": 0.116,
         "operating_point_95sens": {
-          "threshold": 0.4477,
-          "sensitivity": 0.9528,
-          "specificity": 0.9916,
-          "ppv": 0.9854,
-          "npv": 0.9725
+          "threshold": 0.4012,
+          "sensitivity": 0.9606,
+          "specificity": 0.986,
+          "ppv": 0.976,
+          "npv": 0.9769
+        }
+      },
+      "test_metrics": {
+        "auroc": 0.996,
+        "auroc_95ci": [
+          0.9854,
+          1.0
+        ],
+        "auprc": 0.9943,
+        "auprc_95ci": [
+          0.9811,
+          1.0
+        ],
+        "brier_score": 0.0286,
+        "brier_95ci": [
+          0.0143,
+          0.0456
+        ],
+        "ece_10bins": 0.0707,
+        "log_loss": 0.1179,
+        "operating_point_95sens": {
+          "threshold": 0.3446,
+          "sensitivity": 0.9762,
+          "specificity": 0.9861,
+          "ppv": 0.9762,
+          "npv": 0.9861
         }
       }
     },
     {
       "model_name": "RandomForest+Isotonic",
       "calibration": "isotonic",
-      "metrics": {
-        "auroc": 0.9876,
+      "selection_metrics": {
+        "auroc": 0.9822,
         "auroc_95ci": [
-          0.9786,
-          0.9954
+          0.9648,
+          0.9951
         ],
-        "auprc": 0.9812,
+        "auprc": 0.9798,
         "auprc_95ci": [
-          0.9673,
-          0.9927
+          0.9641,
+          0.9924
         ],
-        "brier_score": 0.0332,
+        "brier_score": 0.038,
         "brier_95ci": [
-          0.0222,
-          0.0434
+          0.0253,
+          0.0539
         ],
-        "ece_10bins": 0.0146,
-        "log_loss": 0.1452,
+        "ece_10bins": 0.0187,
+        "log_loss": 0.1566,
         "operating_point_95sens": {
-          "threshold": 0.3467,
+          "threshold": 0.2104,
           "sensitivity": 0.9528,
-          "specificity": 0.9636,
-          "ppv": 0.9395,
-          "npv": 0.9718
+          "specificity": 0.9252,
+          "ppv": 0.8832,
+          "npv": 0.9706
+        }
+      },
+      "test_metrics": {
+        "auroc": 0.9936,
+        "auroc_95ci": [
+          0.98,
+          1.0
+        ],
+        "auprc": 0.9892,
+        "auprc_95ci": [
+          0.9684,
+          1.0
+        ],
+        "brier_score": 0.0296,
+        "brier_95ci": [
+          0.0118,
+          0.0507
+        ],
+        "ece_10bins": 0.0291,
+        "log_loss": 0.1016,
+        "operating_point_95sens": {
+          "threshold": 0.4722,
+          "sensitivity": 0.9524,
+          "specificity": 0.9861,
+          "ppv": 0.9756,
+          "npv": 0.9726
         }
       }
     },
     {
       "model_name": "HistGradientBoosting+Platt",
       "calibration": "sigmoid",
-      "metrics": {
-        "auroc": 0.9908,
+      "selection_metrics": {
+        "auroc": 0.9865,
         "auroc_95ci": [
-          0.9832,
-          0.9969
+          0.9743,
+          0.9959
         ],
-        "auprc": 0.9889,
+        "auprc": 0.9837,
         "auprc_95ci": [
-          0.9806,
-          0.9948
+          0.9711,
+          0.9938
         ],
-        "brier_score": 0.0288,
+        "brier_score": 0.0374,
         "brier_95ci": [
-          0.0214,
-          0.0374
+          0.0257,
+          0.0519
         ],
-        "ece_10bins": 0.0266,
-        "log_loss": 0.1102,
+        "ece_10bins": 0.0394,
+        "log_loss": 0.143,
         "operating_point_95sens": {
-          "threshold": 0.4116,
-          "sensitivity": 0.9575,
-          "specificity": 0.9636,
-          "ppv": 0.9398,
-          "npv": 0.9745
+          "threshold": 0.2259,
+          "sensitivity": 0.9528,
+          "specificity": 0.9019,
+          "ppv": 0.8521,
+          "npv": 0.9698
+        }
+      },
+      "test_metrics": {
+        "auroc": 0.996,
+        "auroc_95ci": [
+          0.9858,
+          1.0
+        ],
+        "auprc": 0.9945,
+        "auprc_95ci": [
+          0.9812,
+          1.0
+        ],
+        "brier_score": 0.022,
+        "brier_95ci": [
+          0.009,
+          0.0401
+        ],
+        "ece_10bins": 0.0483,
+        "log_loss": 0.0989,
+        "operating_point_95sens": {
+          "threshold": 0.5116,
+          "sensitivity": 0.9524,
+          "specificity": 1.0,
+          "ppv": 1.0,
+          "npv": 0.973
         }
       }
     },
     {
       "model_name": "PyTorch_MCDropout_ResMLP",
       "calibration": "mc_dropout",
-      "metrics": {
-        "auroc": 0.9883,
+      "selection_metrics": {
+        "auroc": 0.9839,
         "auroc_95ci": [
-          0.9758,
-          0.9984
+          0.9654,
+          0.9994
         ],
-        "auprc": 0.9896,
+        "auprc": 0.9874,
         "auprc_95ci": [
-          0.9806,
-          0.9976
+          0.9739,
+          0.9991
         ],
-        "brier_score": 0.0286,
+        "brier_score": 0.0173,
         "brier_95ci": [
-          0.0166,
-          0.0419
+          0.0071,
+          0.0289
         ],
-        "ece_10bins": 0.0282,
-        "log_loss": 0.1166,
+        "ece_10bins": 0.022,
+        "log_loss": 0.0854,
         "operating_point_95sens": {
-          "threshold": 0.8717,
+          "threshold": 0.9098,
           "sensitivity": 0.9528,
-          "specificity": 0.986,
-          "ppv": 0.9758,
-          "npv": 0.9724
+          "specificity": 1.0,
+          "ppv": 1.0,
+          "npv": 0.9727
+        }
+      },
+      "test_metrics": {
+        "auroc": 0.9778,
+        "auroc_95ci": [
+          0.9305,
+          1.0
+        ],
+        "auprc": 0.9844,
+        "auprc_95ci": [
+          0.9538,
+          1.0
+        ],
+        "brier_score": 0.0197,
+        "brier_95ci": [
+          0.0006,
+          0.0439
+        ],
+        "ece_10bins": 0.0228,
+        "log_loss": 0.0978,
+        "operating_point_95sens": {
+          "threshold": 0.9618,
+          "sensitivity": 0.9524,
+          "specificity": 1.0,
+          "ppv": 1.0,
+          "npv": 0.973
         }
       }
     }
   ],
-  "best_model_name": "LogisticRegression",
+  "best_model_name": "PyTorch_MCDropout_ResMLP",
   "best_model_decision_curve": [
     {
       "threshold": 0.05,
-      "model_net_benefit": 0.3644,
-      "treat_all_net_benefit": 0.3396,
+      "model_net_benefit": 0.3587,
+      "treat_all_net_benefit": 0.3352,
       "treat_none_net_benefit": 0.0
     },
     {
       "threshold": 0.1,
-      "model_net_benefit": 0.3587,
-      "treat_all_net_benefit": 0.3029,
+      "model_net_benefit": 0.3489,
+      "treat_all_net_benefit": 0.2982,
       "treat_none_net_benefit": 0.0
     },
     {
       "threshold": 0.2,
-      "model_net_benefit": 0.3554,
-      "treat_all_net_benefit": 0.2157,
+      "model_net_benefit": 0.3465,
+      "treat_all_net_benefit": 0.2105,
       "treat_none_net_benefit": 0.0
     },
     {
       "threshold": 0.3,
-      "model_net_benefit": 0.3555,
-      "treat_all_net_benefit": 0.1037,
+      "model_net_benefit": 0.3471,
+      "treat_all_net_benefit": 0.0977,
       "treat_none_net_benefit": 0.0
     },
     {
       "threshold": 0.4,
-      "model_net_benefit": 0.3486,
-      "treat_all_net_benefit": -0.0457,
+      "model_net_benefit": 0.345,
+      "treat_all_net_benefit": -0.0526,
       "treat_none_net_benefit": 0.0
     },
     {
       "threshold": 0.5,
-      "model_net_benefit": 0.3462,
-      "treat_all_net_benefit": -0.2548,
+      "model_net_benefit": 0.3421,
+      "treat_all_net_benefit": -0.2632,
       "treat_none_net_benefit": 0.0
     }
   ],
   "best_model_subgroup_audit": [
     {
       "stratum": "mean radius:low",
-      "n_samples": 191,
-      "positive_rate": 0.0314,
-      "auroc": 0.9541,
-      "brier": 0.0085,
-      "ece": 0.0048,
-      "sensitivity_at_05": 0.6667
+      "n_samples": 38,
+      "positive_rate": 0.0263,
+      "auroc": 1.0,
+      "brier": 0.0016,
+      "ece": 0.0091,
+      "sensitivity_at_05": 1.0
     },
     {
       "stratum": "mean radius:mid",
-      "n_samples": 188,
-      "positive_rate": 0.2074,
-      "auroc": 0.985,
-      "brier": 0.0309,
-      "ece": 0.0174,
-      "sensitivity_at_05": 0.8462
+      "n_samples": 38,
+      "positive_rate": 0.2895,
+      "auroc": 0.9158,
+      "brier": 0.034,
+      "ece": 0.0397,
+      "sensitivity_at_05": 0.9091
     },
     {
       "stratum": "mean radius:high",
-      "n_samples": 190,
-      "positive_rate": 0.8789,
-      "auroc": 0.9935,
-      "brier": 0.0209,
-      "ece": 0.0124,
-      "sensitivity_at_05": 0.976
+      "n_samples": 38,
+      "positive_rate": 0.7895,
+      "auroc": 1.0,
+      "brier": 0.0235,
+      "ece": 0.0249,
+      "sensitivity_at_05": 0.9667
     }
   ],
   "conformal_triage": {
     "alpha": 0.08,
     "target_coverage": 0.92,
-    "quantile_threshold": 0.1802,
+    "quantile_threshold": 0.0109,
     "empirical_coverage": 0.9211,
     "abstention_rate": 0.0702,
     "confident_accuracy": 0.9906,
     "n_test": 114,
     "n_abstained": 8
   },
-  "created_at_utc": "2026-12-15T14:04:08.442424+00:00"
+  "created_at_utc": "2026-12-17T12:32:13.489621+00:00"
 }

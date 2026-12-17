@@ -61,7 +61,26 @@ def test_split_conformal_triage_coverage_and_abstention() -> None:
     assert summary.abstention_rate > 0.0
 
 
-def test_leakage_free_benchmark_runs_cleanly() -> None:
+def test_split_conformal_uses_finite_sample_order_statistic() -> None:
+    probs = np.arange(0.1, 0.9, 0.1)
+    labels = np.ones(len(probs), dtype=int)
+    triage = SplitConformalTriage(alpha=0.25).fit(probs, labels)
+
+    # ceil((n + 1) * (1 - alpha)) = 7, so the seventh sorted score is selected.
+    np.testing.assert_allclose(triage.q_hat_, 0.8)
+
+
+def test_split_conformal_rejects_mismatched_or_invalid_inputs() -> None:
+    triage = SplitConformalTriage(alpha=0.1)
+    with np.testing.assert_raises_regex(ValueError, "same length"):
+        triage.fit(np.array([0.2, 0.8]), np.array([0]))
+    with np.testing.assert_raises_regex(ValueError, "between 0 and 1"):
+        triage.fit(np.array([1.2]), np.array([1]))
+    with np.testing.assert_raises_regex(ValueError, "binary values"):
+        triage.fit(np.array([0.2]), np.array([2]))
+
+
+def test_heldout_benchmark_runs_cleanly() -> None:
     cohort = load_breast_cancer_cohort()
     assert cohort.features.shape[1] == 30
     assert set(np.unique(cohort.target)) == {0, 1}
@@ -70,8 +89,12 @@ def test_leakage_free_benchmark_runs_cleanly() -> None:
         cohort=cohort, cv_folds=3, seed=42, conformal_alpha=0.08, n_bootstrap=100
     )
     assert len(report.candidates) == 5
+    assert report.n_selection_samples + report.n_calibration_samples + report.n_test_samples == 569
+    assert report.n_calibration_samples == report.n_test_samples
+    assert all(c.selection_metrics and c.test_metrics for c in report.candidates)
     for cand in report.candidates:
-        assert float(cand.metrics["auroc"]) >= 0.92
+        assert float(cand.selection_metrics["auroc"]) >= 0.92
+        assert "brier_score" in cand.test_metrics
     assert len(report.best_model_subgroup_audit) == 3
     assert report.conformal_triage["empirical_coverage"] >= 0.85
 
@@ -105,5 +128,20 @@ def test_train_save_and_fastapi_clinical_endpoint(tmp_path: Path) -> None:
 
                 bad = await client.post("/v1/predict", json={"features": [0.0] * 5})
                 assert bad.status_code == 422
+
+    asyncio.run(_call())
+
+
+def test_api_reports_unavailable_without_model_bundle(tmp_path: Path) -> None:
+    app = create_app(bundle_path=tmp_path / "missing.pkl")
+
+    async def _call() -> None:
+        async with app.router.lifespan_context(app):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                health = await client.get("/healthz")
+                assert health.status_code == 503
+                prediction = await client.post("/v1/predict", json={"features": [0.0] * 30})
+                assert prediction.status_code == 503
 
     asyncio.run(_call())

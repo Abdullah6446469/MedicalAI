@@ -1,4 +1,4 @@
-"""Leakage-free nested CV benchmarking, post-hoc calibration, and artifact export."""
+"""Leakage-aware model selection, held-out evaluation, and artifact export."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 from sklearn.base import clone
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
@@ -31,28 +32,45 @@ from clinical_ai.torch_model import MCDropoutClinicalClassifier
 
 @dataclass(frozen=True)
 class ModelBenchmarkResult:
-    """Out-of-fold discrimination, calibration, and operating-point metrics for one candidate."""
+    """Selection-fold and untouched test metrics for one candidate model."""
 
     model_name: str
     calibration: str
-    metrics: dict[str, object]
+    selection_metrics: dict[str, object]
+    test_metrics: dict[str, object]
 
 
 @dataclass(frozen=True)
 class BenchmarkReport:
-    """Complete multi-model experimental report on a clinical cohort."""
+    """Model-selection results and independent held-out evaluation on a clinical cohort."""
 
     cohort_name: str
     n_samples: int
     positive_rate: float
     cv_folds: int
     seed: int
+    n_selection_samples: int
+    n_calibration_samples: int
+    n_test_samples: int
     candidates: list[ModelBenchmarkResult]
     best_model_name: str
     best_model_decision_curve: list[dict[str, float]]
     best_model_subgroup_audit: list[dict[str, object]]
     conformal_triage: dict[str, object]
     created_at_utc: str
+
+
+def _split_selection_calibration_test(
+    features: pd.DataFrame, target: np.ndarray, seed: int
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarray, np.ndarray]:
+    """Create fixed 60/20/20 stratified splits for selection, calibration, and testing."""
+    x_select, x_holdout, y_select, y_holdout = train_test_split(
+        features, target, test_size=0.4, stratify=target, random_state=seed
+    )
+    x_cal, x_test, y_cal, y_test = train_test_split(
+        x_holdout, y_holdout, test_size=0.5, stratify=y_holdout, random_state=seed
+    )
+    return x_select, x_cal, x_test, y_select, y_cal, y_test
 
 
 def build_candidate_pipelines(seed: int = 42) -> list[tuple[str, str, Pipeline]]:
@@ -144,45 +162,68 @@ def run_benchmark(
     conformal_alpha: float = 0.08,
     n_bootstrap: int = 400,
 ) -> BenchmarkReport:
-    """Run leakage-free OOF benchmark, calibration, subgroup audit, and conformal triage."""
+    """Select models on a development split and evaluate once on untouched test data."""
     data = cohort or load_breast_cancer_cohort()
     x_df = data.features
-    y = data.target
+    y = np.asarray(data.target)
+    if cv_folds < 2:
+        raise ValueError("cv_folds must be at least 2")
+    if len(x_df) != len(y) or not np.array_equal(np.unique(y), np.array([0, 1])):
+        raise ValueError("Cohort must have matching features and binary targets encoded as 0 and 1")
+
+    x_select, x_cal, x_test, y_select, y_cal, y_test = _split_selection_calibration_test(
+        x_df, y, seed
+    )
+    if cv_folds > int(np.min(np.bincount(y_select))):
+        raise ValueError("cv_folds cannot exceed the smallest class count in the selection split")
 
     cv = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=seed)
     candidates = build_candidate_pipelines(seed=seed)
 
     results: list[ModelBenchmarkResult] = []
-    oof_probs_by_name: dict[str, np.ndarray] = {}
+    test_probs_by_name: dict[str, np.ndarray] = {}
+    fitted_by_name: dict[str, Pipeline] = {}
 
     for name, cal_mode, pipe in candidates:
-        oof_prob = cross_val_predict(pipe, x_df, y, cv=cv, method="predict_proba")[:, 1]
-        oof_probs_by_name[name] = oof_prob
-        summary = compute_summary_metrics(y, oof_prob, n_bootstrap=n_bootstrap, seed=seed)
-        results.append(ModelBenchmarkResult(model_name=name, calibration=cal_mode, metrics=summary))
+        oof_prob = cross_val_predict(
+            pipe, x_select, y_select, cv=cv, method="predict_proba"
+        )[:, 1]
+        selection_metrics = compute_summary_metrics(
+            y_select, oof_prob, n_bootstrap=n_bootstrap, seed=seed
+        )
+        fitted = clone(pipe).fit(x_select, y_select)
+        test_prob = fitted.predict_proba(x_test)[:, 1]
+        test_probs_by_name[name] = test_prob
+        fitted_by_name[name] = fitted
+        test_metrics = compute_summary_metrics(
+            y_test, test_prob, n_bootstrap=n_bootstrap, seed=seed
+        )
+        results.append(
+            ModelBenchmarkResult(
+                model_name=name,
+                calibration=cal_mode,
+                selection_metrics=selection_metrics,
+                test_metrics=test_metrics,
+            )
+        )
 
     # Select best model by lowest Brier score (balancing discrimination + calibration)
-    best = min(results, key=lambda r: float(r.metrics["brier_score"]))  # type: ignore[arg-type]
-    best_oof = oof_probs_by_name[best.model_name]
+    best = min(
+        results, key=lambda r: float(r.selection_metrics["brier_score"])
+    )  # type: ignore[arg-type]
+    best_test_prob = test_probs_by_name[best.model_name]
 
-    dcurve = decision_curve_net_benefit(y, best_oof)
-    audit_col = x_df.iloc[:, 0]
-    subgroups = [asdict(s) for s in subgroup_audit(y, best_oof, audit_col, n_bins=3)]
+    dcurve = decision_curve_net_benefit(y_test, best_test_prob)
+    audit_col = x_test.iloc[:, 0]
+    subgroups = [asdict(s) for s in subgroup_audit(y_test, best_test_prob, audit_col, n_bins=3)]
 
-    # Split-conformal triage evaluation on held-out calibration/test split using best pipeline
-    best_pipe = dict((n, p) for n, _, p in candidates)[best.model_name]
-    x_tr, x_rest, y_tr, y_rest = train_test_split(
-        x_df, y, test_size=0.4, stratify=y, random_state=seed
-    )
-    x_cal, x_te, y_cal, y_te = train_test_split(
-        x_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=seed
-    )
-    fitted_pipe = clone(best_pipe).fit(x_tr, y_tr)
+    # Calibration and test rows were reserved before model selection.
+    fitted_pipe = fitted_by_name[best.model_name]
     cal_probs = fitted_pipe.predict_proba(x_cal)[:, 1]
-    test_probs = fitted_pipe.predict_proba(x_te)[:, 1]
+    test_probs = fitted_pipe.predict_proba(x_test)[:, 1]
 
     triage = SplitConformalTriage(alpha=conformal_alpha).fit(cal_probs, y_cal)
-    conformal_summary = asdict(triage.evaluate(test_probs, y_te))
+    conformal_summary = asdict(triage.evaluate(test_probs, y_test))
 
     return BenchmarkReport(
         cohort_name=data.name,
@@ -190,6 +231,9 @@ def run_benchmark(
         positive_rate=round(float(np.mean(y)), 4),
         cv_folds=cv_folds,
         seed=seed,
+        n_selection_samples=int(len(y_select)),
+        n_calibration_samples=int(len(y_cal)),
+        n_test_samples=int(len(y_test)),
         candidates=results,
         best_model_name=best.model_name,
         best_model_decision_curve=dcurve,
@@ -214,11 +258,11 @@ def train_and_save(
     candidates = dict((n, p) for n, _, p in build_candidate_pipelines(seed=seed))
     winner_pipe = clone(candidates[report.best_model_name])
 
-    # Reserve 20% calibration fold for split-conformal triage thresholds before deployment
-    x_tr, x_cal, y_tr, y_cal = train_test_split(
-        cohort.features, cohort.target, test_size=0.2, stratify=cohort.target, random_state=seed
+    # Reuse the benchmark's splits so the final bundle never sees the held-out test rows.
+    x_select, x_cal, _x_test, y_select, y_cal, _y_test = _split_selection_calibration_test(
+        cohort.features, cohort.target, seed
     )
-    winner_pipe.fit(x_tr, y_tr)
+    winner_pipe.fit(x_select, y_select)
     cal_probs = winner_pipe.predict_proba(x_cal)[:, 1]
     conformal = SplitConformalTriage(alpha=conformal_alpha).fit(cal_probs, y_cal)
 
