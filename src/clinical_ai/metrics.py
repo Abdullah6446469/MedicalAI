@@ -112,6 +112,19 @@ def operating_point_at_sensitivity(
         idx = int(valid[0])
 
     threshold = float(thresholds[idx]) if np.isfinite(thresholds[idx]) else 0.0
+    return operating_metrics_at_threshold(y_true, y_prob, threshold)
+
+
+def operating_metrics_at_threshold(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    threshold: float,
+) -> dict[str, float]:
+    """Measure classification rates at a threshold chosen without this evaluation split."""
+    if not np.isfinite(threshold):
+        raise ValueError("threshold must be finite")
+    y_true = np.asarray(y_true, dtype=int)
+    y_prob = np.asarray(y_prob, dtype=float)
     preds = (y_prob >= threshold).astype(int)
     tp = int(np.sum((preds == 1) & (y_true == 1)))
     fp = int(np.sum((preds == 1) & (y_true == 0)))
@@ -198,8 +211,9 @@ def compute_summary_metrics(
     y_prob: np.ndarray,
     n_bootstrap: int = 400,
     seed: int = 42,
+    operating_threshold: float | None = None,
 ) -> dict[str, object]:
-    """Compute discrimination, calibration, bootstrap CIs, and operating points."""
+    """Compute metrics, using a fixed operating threshold when one is provided."""
     auroc_ci = stratified_bootstrap_ci(
         y_true, y_prob, roc_auc_score, n_bootstrap=n_bootstrap, seed=seed
     )
@@ -211,7 +225,14 @@ def compute_summary_metrics(
     )
     ece_val = expected_calibration_error(y_true, y_prob, n_bins=10)
     nll_val = float(log_loss(y_true, np.clip(y_prob, 1e-6, 1.0 - 1e-6)))
-    op_95 = operating_point_at_sensitivity(y_true, y_prob, min_sensitivity=0.95)
+    if operating_threshold is None:
+        operating_point = operating_point_at_sensitivity(
+            y_true, y_prob, min_sensitivity=0.95
+        )
+        operating_point_name = "operating_point_95sens"
+    else:
+        operating_point = operating_metrics_at_threshold(y_true, y_prob, operating_threshold)
+        operating_point_name = "operating_point_at_fixed_threshold"
     return {
         "auroc": auroc_ci.estimate,
         "auroc_95ci": [auroc_ci.ci_low, auroc_ci.ci_high],
@@ -221,5 +242,5 @@ def compute_summary_metrics(
         "brier_95ci": [brier_ci.ci_low, brier_ci.ci_high],
         "ece_10bins": round(ece_val, 4),
         "log_loss": round(nll_val, 4),
-        "operating_point_95sens": op_95,
+        operating_point_name: operating_point,
     }

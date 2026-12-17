@@ -195,8 +195,13 @@ def run_benchmark(
         test_prob = fitted.predict_proba(x_test)[:, 1]
         test_probs_by_name[name] = test_prob
         fitted_by_name[name] = fitted
+        selection_operating_point = selection_metrics["operating_point_95sens"]
         test_metrics = compute_summary_metrics(
-            y_test, test_prob, n_bootstrap=n_bootstrap, seed=seed
+            y_test,
+            test_prob,
+            n_bootstrap=n_bootstrap,
+            seed=seed,
+            operating_threshold=float(selection_operating_point["threshold"]),  # type: ignore[index]
         )
         results.append(
             ModelBenchmarkResult(

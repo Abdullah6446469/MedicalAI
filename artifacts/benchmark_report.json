@@ -55,12 +55,12 @@
         ],
         "ece_10bins": 0.022,
         "log_loss": 0.0861,
-        "operating_point_95sens": {
-          "threshold": 0.2544,
-          "sensitivity": 0.9762,
-          "specificity": 0.9861,
-          "ppv": 0.9762,
-          "npv": 0.9861
+        "operating_point_at_fixed_threshold": {
+          "threshold": 0.5792,
+          "sensitivity": 0.9048,
+          "specificity": 1.0,
+          "ppv": 1.0,
+          "npv": 0.9474
         }
       }
     },
@@ -111,12 +111,12 @@
         ],
         "ece_10bins": 0.0707,
         "log_loss": 0.1179,
-        "operating_point_95sens": {
-          "threshold": 0.3446,
-          "sensitivity": 0.9762,
+        "operating_point_at_fixed_threshold": {
+          "threshold": 0.4012,
+          "sensitivity": 0.9524,
           "specificity": 0.9861,
-          "ppv": 0.9762,
-          "npv": 0.9861
+          "ppv": 0.9756,
+          "npv": 0.9726
         }
       }
     },
@@ -167,8 +167,8 @@
         ],
         "ece_10bins": 0.0291,
         "log_loss": 0.1016,
-        "operating_point_95sens": {
-          "threshold": 0.4722,
+        "operating_point_at_fixed_threshold": {
+          "threshold": 0.2104,
           "sensitivity": 0.9524,
           "specificity": 0.9861,
           "ppv": 0.9756,
@@ -223,12 +223,12 @@
         ],
         "ece_10bins": 0.0483,
         "log_loss": 0.0989,
-        "operating_point_95sens": {
-          "threshold": 0.5116,
-          "sensitivity": 0.9524,
-          "specificity": 1.0,
-          "ppv": 1.0,
-          "npv": 0.973
+        "operating_point_at_fixed_threshold": {
+          "threshold": 0.2259,
+          "sensitivity": 0.9762,
+          "specificity": 0.9444,
+          "ppv": 0.9111,
+          "npv": 0.9855
         }
       }
     },
@@ -279,8 +279,8 @@
         ],
         "ece_10bins": 0.0228,
         "log_loss": 0.0978,
-        "operating_point_95sens": {
-          "threshold": 0.9618,
+        "operating_point_at_fixed_threshold": {
+          "threshold": 0.9098,
           "sensitivity": 0.9524,
           "specificity": 1.0,
           "ppv": 1.0,
@@ -367,5 +367,5 @@
     "n_test": 114,
     "n_abstained": 8
   },
-  "created_at_utc": "2026-12-17T12:32:13.489621+00:00"
+  "created_at_utc": "2026-12-17T12:43:16.196049+00:00"
 }

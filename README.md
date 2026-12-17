@@ -12,7 +12,7 @@ The default benchmark makes one stratified split with a fixed seed:
 
 1. **60% model selection:** Candidate pipelines are ranked by out-of-fold Brier score from stratified cross-validation. Imputation, scaling, and any probability calibration are fitted within each fold.
 2. **20% conformal calibration:** The selected pipeline predicts this reserved split; its labels are used only to set the split-conformal score threshold.
-3. **20% final test:** This split is kept out of model selection and conformal calibration. The selected model's test metrics, decision curve, subgroup audit, coverage, and referral rate are reported here.
+3. **20% final test:** This split is kept out of model selection, threshold selection, and conformal calibration. The selected model's test metrics, decision curve, subgroup audit, coverage, and referral rate are reported here.
 
 The candidate test metrics are included as descriptive comparisons. Treat the selected model's held-out estimates as the primary result; the test set is small, and its bootstrap intervals do not account for model-fitting, model-selection, or dataset-shift uncertainty. This is a single-split evaluation, not nested cross-validation or external validation.
 
@@ -21,6 +21,7 @@ The candidate test metrics are included as descriptive comparisons. Treat the se
 - **Leakage-aware pipelines:** Median imputation and standardization are inside scikit-learn pipelines. Sigmoid and isotonic calibration use cross-validation inside the corresponding candidate pipeline.
 - **Candidate models:** Logistic regression, calibrated logistic regression, random forest with isotonic calibration, histogram gradient boosting with sigmoid calibration, and a PyTorch residual MLP with Monte Carlo dropout.
 - **Evaluation:** AUROC, AUPRC, Brier score, log loss, expected calibration error, specificity at a target sensitivity, stratified bootstrap intervals, and decision-curve net benefit.
+- **Operating threshold:** The 95%-sensitivity threshold is chosen from the selection split's out-of-fold predictions, then applied unchanged to the test set.
 - **Subgroup audit:** Metrics are reported across tertiles of the first feature (`mean radius` in this dataset). Small subgroup counts are shown in the JSON report and should guide caution, not claims of stable subgroup effects.
 - **Selective prediction:** Split conformal prediction returns a singleton label or `refer_clinician`. The finite-sample quantile uses the prescribed order statistic; the held-out coverage is empirical for this one split.
 - **Inference service:** FastAPI validates 30 finite feature values and returns the positive-class probability, conformal set, triage label, and largest standardized feature deviations.

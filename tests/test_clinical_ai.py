@@ -12,6 +12,7 @@ from clinical_ai.conformal import SplitConformalTriage
 from clinical_ai.data import load_breast_cancer_cohort
 from clinical_ai.experiment import run_benchmark, train_and_save
 from clinical_ai.metrics import (
+    compute_summary_metrics,
     decision_curve_net_benefit,
     expected_calibration_error,
     operating_point_at_sensitivity,
@@ -32,6 +33,11 @@ def test_calibration_and_decision_curve_properties() -> None:
     curve = decision_curve_net_benefit(y_true, y_prob, thresholds=[0.2, 0.4])
     assert len(curve) == 2
     assert curve[0]["model_net_benefit"] > curve[0]["treat_all_net_benefit"]
+
+    test_metrics = compute_summary_metrics(
+        y_true, y_prob, n_bootstrap=25, operating_threshold=0.5
+    )
+    assert test_metrics["operating_point_at_fixed_threshold"]["threshold"] == 0.5
 
 
 def test_split_conformal_triage_coverage_and_abstention() -> None:
